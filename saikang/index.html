@@ -84,6 +84,68 @@
       }
     }
 
+    /* 全屏切换悬浮按钮（移动端本来就是铺满的，只在桌面端显示） */
+    .fullscreen-btn {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 45;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #1aad19;
+    }
+
+    .fullscreen-btn:active {
+      transform: scale(0.94);
+    }
+
+    .fullscreen-btn svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .fullscreen-btn .icon-compress {
+      display: none;
+    }
+
+    body.is-fullscreen .fullscreen-btn .icon-expand {
+      display: none;
+    }
+
+    body.is-fullscreen .fullscreen-btn .icon-compress {
+      display: block;
+    }
+
+    @media (max-width: 480px) {
+      .fullscreen-btn {
+        display: none;
+      }
+    }
+
+    /* 全屏模式：画框铺满整个视口 */
+    @media (min-width: 481px) {
+      body.is-fullscreen {
+        padding: 0;
+        background-color: #ffffff;
+      }
+
+      body.is-fullscreen .app-shell {
+        width: 100%;
+        max-width: none;
+        height: 100vh;
+        height: 100dvh;
+        max-height: none;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+
     /* ==================== 页面栈与严格层级隔离 ==================== */
     /* 非激活页严格禁止接收点击事件且隐藏，彻底杜绝遮挡与无响应 */
     .mp-page {
@@ -1278,6 +1340,11 @@
     <!-- ==================== 微信风格 Toast 轻提示 ==================== -->
     <div id="wx-toast" class="wx-toast" role="status" aria-live="polite"></div>
 
+    <button type="button" id="fullscreen-btn" class="fullscreen-btn" data-action="toggle-fullscreen" aria-label="全屏">
+      <svg class="icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      <svg class="icon-compress" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>
+    </button>
+
   </div>
 
   <script>
@@ -1529,9 +1596,45 @@
       }
 
       // ==================== 事件统一委托绑定 ====================
+      // ==================== 全屏切换 ====================
+      // 样式铺满 + 浏览器原生全屏（桌面端支持；iOS Safari 不支持原生全屏时仅靠样式铺满）
+      function toggleFullscreen() {
+        var entering = !document.body.classList.contains('is-fullscreen');
+        document.body.classList.toggle('is-fullscreen', entering);
+        var btn = document.getElementById('fullscreen-btn');
+        if (btn) {
+          btn.setAttribute('aria-label', entering ? '退出全屏' : '全屏');
+        }
+        try {
+          if (entering) {
+            var el = document.documentElement;
+            if (el.requestFullscreen) {
+              el.requestFullscreen();
+            } else if (el.webkitRequestFullscreen) {
+              el.webkitRequestFullscreen();
+            }
+          } else {
+            if (document.exitFullscreen) {
+              document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+              document.webkitExitFullscreen();
+            }
+          }
+        } catch (err) {
+          // 原生全屏不可用时忽略，仅保留样式铺满
+        }
+      }
+
       document.addEventListener('DOMContentLoaded', function () {
         renderAppointments();
         syncPages();
+
+        // 按 Esc 退出原生全屏时，同步去掉铺满样式
+        document.addEventListener('fullscreenchange', function () {
+          if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            document.body.classList.remove('is-fullscreen');
+          }
+        });
 
         var appEl = document.getElementById('app');
 
@@ -1609,6 +1712,8 @@
               appointments = INITIAL_APPOINTMENTS.slice();
               renderAppointments();
               showToast('已恢复示例预约');
+            } else if (action === 'toggle-fullscreen') {
+              toggleFullscreen();
             }
           }
         });
