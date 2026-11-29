@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>赛康精益</title>
+  <style>
+    /* ==================== 基础重置与微信移动端适配 ==================== */
+    :root {
+      --green-banner: #02a866;
+      --teal-nav: #5db7ad;
+      --teal-btn: #55b3aa;
+      --tan-card: #d5b48c;
+      --danger-red: #d94b3d;
+      --wx-green: #07c160;
+      --page-gray: #e8e8e8;
+      --text-main: #111111;
+      --text-sub: #333333;
+      --text-muted: #666666;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      background-color: #ffffff;
+      color: var(--text-main);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, a, input {
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      color: inherit;
+      outline: none;
+    }
+
+    /* ==================== 响应式视口容器 ==================== */
+    /* 移动端（<= 480px，含微信内置浏览器）：100% 铺满，无伪造状态栏 */
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #ffffff;
+    }
+
+    /* 桌面端（> 480px）：居中 430px 手机画框 */
+    @media (min-width: 481px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f0f2f5;
+        padding: 16px;
+      }
+
+      .app-shell {
+        width: 100%;
+        max-width: 430px;
+        height: 844px;
+        max-height: calc(100vh - 32px);
+        border-radius: 28px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.06);
+      }
+    }
+
+    /* ==================== 页面栈与严格层级隔离 ==================== */
+    /* 非激活页严格禁止接收点击事件且隐藏，彻底杜绝遮挡与无响应 */
+    .mp-page {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background-color: #ffffff;
+      pointer-events: none;
+      visibility: hidden;
+      z-index: 1;
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.28s;
+      will-change: transform;
+    }
+
+    .mp-page.is-active {
+      pointer-events: auto;
+      visibility: visible;
+      z-index: 10;
+      transform: translateX(0);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+    }
+
+    .mp-page.is-behind {
+      pointer-events: none;
+      visibility: hidden;
+      z-index: 1;
+      transform: translateX(-24%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.28s;
+    }
+
+    /* ==================== 顶部导航栏与微信胶囊 ==================== */
+    .nav-bar {
+      flex-shrink: 0;
+      height: 48px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 20;
+    }
+
+    .nav-bar--white {
+      background-color: #ffffff;
+      border-bottom: 1px solid #f2f2f2;
+    }
+
+    .nav-bar--teal {
+      background-color: var(--teal-nav);
+    }
+
+    .nav-left {
+      width: 84px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .nav-back-btn {
+      width: 38px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      color: #111111;
+      transition: opacity 0.15s ease;
+    }
+
+    .nav-back-btn:active {
+      opacity: 0.45;
+    }
+
+    .nav-title {
+      flex: 1;
+      text-align: center;
+      font-size: 17px;
+      font-weight: 700;
+      color: #111111;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 0;
+      padding: 0 4px;
+    }
+
+    .nav-right {
+      width: 84px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    /* 微信小程序右上角胶囊按钮 */
+    .wx-capsule {
+      display: inline-flex;
+      align-items: center;
+      height: 30px;
+      border-radius: 15px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background-color: rgba(255, 255, 255, 0.78);
+      padding: 0 2px;
+    }
+
+    .wx-capsule--teal {
+      background-color: rgba(255, 255, 255, 0.55);
+      border-color: rgba(0, 0, 0, 0.12);
+    }
+
+    .wx-capsule-btn {
+      width: 36px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #111111;
+      border-radius: 14px;
+    }
+
+    .wx-capsule-btn:active {
+      background-color: rgba(0, 0, 0, 0.08);
+    }
+
+    .wx-capsule-sep {
+      width: 1px;
+      height: 15px;
+      background-color: rgba(0, 0, 0, 0.14);
+      flex-shrink: 0;
+    }
+
+    /* ==================== 页面主体滚动区 ==================== */
+    .page-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      position: relative;
+    }
+
+    .page-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* ==================== 页面 1：首页样式 ==================== */
+    .home-scroll {
+      background-color: var(--page-gray);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .home-banner {
+      background-color: var(--green-banner);
+      height: 165px;
+      flex-shrink: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding-top: 8px;
+    }
+
+    .home-settings-btn {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      width: 38px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: #111111;
+    }
+
+    .home-settings-btn:active {
+      background-color: rgba(0, 0, 0, 0.1);
+    }
+
+    .home-avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      overflow: visible;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .home-welcome {
+      margin: 10px 0 0;
+      font-size: 15px;
+      font-weight: 500;
+      color: #ffffff;
+      letter-spacing: 0.4px;
+    }
+
+    .home-card-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+
+    .home-card {
+      flex: 1;
+      background-color: #ffffff;
+      border-radius: 12px;
+      padding: 20px 10px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 380px;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      row-gap: 20px;
+      column-gap: 4px;
+    }
+
+    .menu-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 2px;
+      border-radius: 10px;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .menu-item:active {
+      background-color: #f3f4f6;
+      transform: scale(0.96);
+    }
+
+    .menu-icon {
+      width: 36px;
+      height: 36px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .menu-label {
+      font-size: 12px;
+      color: #333333;
+      line-height: 1.3;
+      text-align: center;
+    }
+
+    .logout-wrap {
+      margin-top: 40px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .logout-btn {
+      width: 56%;
+      height: 44px;
+      border-radius: 22px;
+      background-color: var(--teal-btn);
+      color: #111111;
+      font-size: 16px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .logout-btn:active {
+      opacity: 0.85;
+      transform: scale(0.98);
+    }
+
+    /* ==================== 页面 2：我的预约样式 ==================== */
+    .appointments-body {
+      background-color: #ffffff;
+      padding: 12px 10px calc(24px + env(safe-area-inset-bottom));
+    }
+
+    .appointment-card {
+      background-color: var(--tan-card);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .appointment-info {
+      color: #222222;
+      font-size: 14px;
+      line-height: 1.75;
+      font-weight: 500;
+    }
+
+    .cancel-booking-btn {
+      flex-shrink: 0;
+      border: 1px solid var(--danger-red);
+      color: var(--danger-red);
+      background-color: transparent;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background-color 0.15s ease;
+    }
+
+    .cancel-booking-btn:active {
+      background-color: rgba(217, 75, 61, 0.12);
+    }
+
+    .empty-state {
+      padding: 72px 20px;
+      text-align: center;
+      color: #888888;
+      font-size: 14px;
+    }
+
+    .restore-link {
+      margin-top: 14px;
+      display: inline-block;
+      color: var(--teal-nav);
+      font-size: 14px;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: 1px solid var(--teal-nav);
+    }
+
+    .restore-link:active {
+      background-color: rgba(93, 183, 173, 0.1);
+    }
+
+    /* ==================== 页面 3：历年成绩查询样式 ==================== */
+    .query-body {
+      background-color: #ffffff;
+      padding: 20px 18px 40px;
+    }
+
+    .query-subtitle {
+      text-align: center;
+      font-size: 15px;
+      color: #333333;
+      margin: 0 0 18px;
+      font-weight: 500;
+    }
+
+    .query-input {
+      display: block;
+      width: 100%;
+      border: none;
+      border-bottom: 1px solid #eeeeee;
+      padding: 14px 4px;
+      font-size: 17px;
+      color: #111111;
+      background: transparent;
+      outline: none;
+      border-radius: 0;
+      -webkit-appearance: none;
+    }
+
+    .query-input:focus {
+      border-bottom-color: var(--teal-nav);
+    }
+
+    .query-input::placeholder {
+      color: #bbbbbb;
+    }
+
+    .query-submit-btn {
+      margin: 26px auto 0;
+      display: block;
+      width: 62%;
+      height: 44px;
+      background-color: var(--teal-nav);
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .query-submit-btn:active {
+      opacity: 0.86;
+      transform: scale(0.98);
+    }
+
+    /* ==================== 页面 4：WebView 加载条 & 成绩单样式 ==================== */
+    .webview-progress-wrap {
+      width: 100%;
+      height: 2.5px;
+      background-color: #ffffff;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .webview-progress-bar {
+      width: 0%;
+      height: 100%;
+      background-color: var(--wx-green);
+      opacity: 0;
+      transition: width 0.25s ease, opacity 0.2s ease;
+    }
+
+    .transcript-body {
+      background-color: #ffffff;
+      padding: 14px 6px calc(28px + env(safe-area-inset-bottom));
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+
+    .transcript-body.is-revealed {
+      opacity: 1;
+    }
+
+    .transcript-title {
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: #111111;
+      margin: 0 0 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .transcript-school {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 700;
+      color: #111111;
+      margin: 0 0 6px;
+      padding: 0 2px;
+    }
+
+    .transcript-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 9px;
+      color: #222222;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    @media (min-width: 390px) {
+      .transcript-table {
+        font-size: 10px;
+      }
+    }
+
+    .transcript-table td,
+    .transcript-table th {
+      border: 1px solid #888888;
+      padding: 3px 1px;
+      height: 22px;
+      vertical-align: middle;
+      word-break: break-all;
+      font-weight: 400;
+    }
+
+    /* ==================== 微信风格弹窗、操作表与轻提示 ==================== */
+    .overlay-mask {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.48);
+      z-index: 50;
+      display: none;
+      pointer-events: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .overlay-mask.is-open {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    .wx-modal {
+      width: 100%;
+      max-width: 300px;
+      background-color: #ffffff;
+      border-radius: 12px;
+      overflow: hidden;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .wx-modal-body {
+      padding: 24px 20px 20px;
+    }
+
+    .wx-modal-title {
+      margin: 0 0 10px;
+      font-size: 17px;
+      font-weight: 600;
+      color: #111111;
+    }
+
+    .wx-modal-content {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.65;
+      color: #555555;
+      white-space: pre-line;
+    }
+
+    .wx-modal-footer {
+      display: flex;
+      border-top: 1px solid #eeeeee;
+    }
+
+    .wx-modal-btn {
+      flex: 1;
+      height: 48px;
+      font-size: 16px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wx-modal-btn:active {
+      background-color: #f5f5f5;
+    }
+
+    .wx-modal-btn--cancel {
+      color: #333333;
+      border-right: 1px solid #eeeeee;
+    }
+
+    .wx-modal-btn--confirm {
+      color: #576b95;
+      font-weight: 600;
+    }
+
+    /* 底部操作菜单 Action Sheet */
+    .sheet-mask {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.48);
+      z-index: 55;
+      display: none;
+      pointer-events: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .sheet-mask.is-open {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    .wx-sheet {
+      width: 100%;
+      background-color: #f2f2f2;
+      border-radius: 14px 14px 0 0;
+      overflow: hidden;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .wx-sheet-btn {
+      display: block;
+      width: 100%;
+      height: 52px;
+      background-color: #ffffff;
+      font-size: 16px;
+      color: #111111;
+      text-align: center;
+      border-bottom: 1px solid #efefef;
+    }
+
+    .wx-sheet-btn:active {
+      background-color: #f5f5f5;
+    }
+
+    .wx-sheet-cancel {
+      margin-top: 8px;
+      border-bottom: none;
+      color: #333333;
+      font-weight: 500;
+    }
+
+    /* 微信轻提示 Toast */
+    .wx-toast {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 60;
+      max-width: 78%;
+      padding: 10px 18px;
+      border-radius: 8px;
+      background-color: rgba(17, 17, 17, 0.84);
+      color: #ffffff;
+      font-size: 14px;
+      line-height: 1.45;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+
+    .wx-toast.is-show {
+      opacity: 1;
+      visibility: visible;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+
+    <!-- ==================== PAGE 1：首页（默认激活） ==================== -->
+    <section id="page-home" class="mp-page is-active" aria-label="赛康精益首页">
+      <header class="nav-bar nav-bar--white">
+        <div class="nav-left">
+          <button type="button" class="nav-back-btn" data-action="home-back" aria-label="返回">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+        </div>
+        <h1 class="nav-title">赛康精益</h1>
+        <div class="nav-right">
+          <div class="wx-capsule" role="group" aria-label="小程序胶囊菜单">
+            <button type="button" class="wx-capsule-btn" data-action="open-sheet" aria-label="更多">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="5" cy="12" r="2" />
+                <circle cx="12" cy="12" r="2.6" />
+                <circle cx="19" cy="12" r="2" />
+              </svg>
+            </button>
+            <span class="wx-capsule-sep"></span>
+            <button type="button" class="wx-capsule-btn" data-action="capsule-close" aria-label="关闭">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="8.5" />
+                <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-scroll home-scroll">
+        <!-- 绿色头部横幅 -->
+        <div class="home-banner">
+          <button type="button" class="home-settings-btn" data-action="settings" aria-label="设置">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+
+          <!-- 72px 彩虹球卡通头像（带蓝色小皇冠、弯弯笑眼、腮红、微笑） -->
+          <div class="home-avatar" aria-hidden="true">
+            <svg width="72" height="72" viewBox="0 0 100 100">
+              <defs>
+                <radialGradient id="avatarRainbow" cx="35%" cy="30%" r="72%">
+                  <stop offset="0%" stop-color="#fff3b0" />
+                  <stop offset="35%" stop-color="#a8e6ff" />
+                  <stop offset="72%" stop-color="#ffb3c1" />
+                  <stop offset="100%" stop-color="#ffd6a5" />
+                </radialGradient>
+              </defs>
+              <circle cx="50" cy="54" r="41" fill="url(#avatarRainbow)" />
+              <ellipse cx="36" cy="31" rx="13" ry="7" fill="#ffffff" fill-opacity="0.45" transform="rotate(-22 36 31)" />
+              <!-- 蓝色小皇冠 -->
+              <path d="M36 22 L40 10 L47 16 L52 8 L57 16 L64 11 L66 23 Z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.4" stroke-linejoin="round" />
+              <circle cx="40" cy="9.5" r="2" fill="#93c5fd" />
+              <circle cx="52" cy="7.5" r="2.2" fill="#93c5fd" />
+              <circle cx="64" cy="10.5" r="2" fill="#93c5fd" />
+              <!-- 开心弯弯眼 -->
+              <path d="M30 53 Q36 46 42 53" fill="none" stroke="#334155" stroke-width="2.8" stroke-linecap="round" />
+              <path d="M58 53 Q64 46 70 53" fill="none" stroke="#334155" stroke-width="2.8" stroke-linecap="round" />
+              <!-- 腮红 -->
+              <ellipse cx="28" cy="60" rx="6.5" ry="3.8" fill="#fb7185" fill-opacity="0.45" />
+              <ellipse cx="72" cy="60" rx="6.5" ry="3.8" fill="#fb7185" fill-opacity="0.45" />
+              <!-- 微笑嘴巴 -->
+              <path d="M40 61 Q50 74 60 61 Z" fill="#ef4444" stroke="#334155" stroke-width="2" stroke-linejoin="round" />
+              <path d="M44 65 Q50 70 56 65" fill="#fca5a5" />
+            </svg>
+          </div>
+          <p class="home-welcome">欢迎使用赛康小助</p>
+        </div>
+
+        <!-- 白色圆角主功能区卡片 -->
+        <div class="home-card-wrap">
+          <div class="home-card">
+            <div class="menu-grid">
+              <!-- 1. 成绩查询 -->
+              <button type="button" class="menu-item" data-toast="暂无当前学期成绩">
+                <span class="menu-icon">
+                  <svg width="36" height="36" viewBox="0 0 48 48">
+                    <rect x="6" y="8" width="36" height="32" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2" />
+                    <path d="M12 31 L20 22 L27 27 L36 16" fill="none" stroke="#2563eb" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+                    <circle cx="12" cy="31" r="2.4" fill="#3b82f6" />
+                    <circle cx="20" cy="22" r="2.4" fill="#3b82f6" />
+                    <circle cx="27" cy="27" r="2.4" fill="#3b82f6" />
+                    <circle cx="36" cy="16" r="2.4" fill="#3b82f6" />
+                  </svg>
+                </span>
+                <span class="menu-label">成绩查询</span>
+              </button>
+
+              <!-- 2. 体测预约 -->
+              <button type="button" class="menu-item" data-toast="当前不在预约时间段内">
+                <span class="menu-icon">
+                  <svg width="36" height="36" viewBox="0 0 48 48">
+                    <rect x="7" y="10" width="34" height="30" rx="4" fill="#ffffff" stroke="#14b8a6" stroke-width="2.2" />
+                    <path d="M7 14 C7 11.8 8.8 10 11 10 H37 C39.2 10 41 11.8 41 14 V19 H7 V14 Z" fill="#14b8a6" />
+                    <rect x="14" y="6" width="3.5" height="7" rx="1.7" fill="#0d9488" />
+                    <rect x="30.5" y="6" width="3.5" height="7" rx="1.7" fill="#0d9488" />
+                    <rect x="13" y="23" width="5" height="4" rx="1" fill="#ccfbf1" />
+                    <rect x="21.5" y="23" width="5" height="4" rx="1" fill="#f97316" />
+                    <rect x="30" y="23" width="5" height="4" rx="1" fill="#ccfbf1" />
+                    <rect x="13" y="30" width="5" height="4" rx="1" fill="#ccfbf1" />
+                    <rect x="21.5" y="30" width="5" height="4" rx="1" fill="#5eead4" />
+                    <rect x="30" y="30" width="5" height="4" rx="1" fill="#fb923c" />
+                  </svg>
+                </span>
+                <span class="menu-label">体测预约</span>
+              </button>
+
+              <!-- 3. 我的预约 -->
+              <button type="button" class="menu-item" data-nav="page-appointments">
+                <span class="menu-icon">
+                  <svg width="36" height="36" viewBox="0 0 48 48">
+                    <rect x="7" y="10" width="34" height="30" rx="4" fill="#ffffff" stroke="#0d9488" stroke-width="2.2" />
+                    <path d="M7 14 C7 11.8 8.8 10 11 10 H37 C39.2 10 41 11.8 41 14 V18 H7 V14 Z" fill="#14b8a6" />
+                    <rect x="15" y="6" width="3.5" height="7" rx="1.7" fill="#0f766e" />
+                    <rect x="29.5" y="6" width="3.5" height="7" rx="1.7" fill="#0f766e" />
+                    <path d="M16 29 L22 34.5 L33 23.5" fill="none" stroke="#10b981" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                <span class="menu-label">我的预约</span>
+              </button>
+
+              <!-- 4. 绑定信息 -->
+              <button type="button" class="menu-item" data-action="show-binding">
+                <span class="menu-icon">
+                  <svg width="36" height="36" viewBox="0 0 48 48">
+                    <circle cx="24" cy="16.5" r="8" fill="#14b8a6" />
+                    <path d="M10 40 C10 31.5 16 26.5 24 26.5 C32 26.5 38 31.5 38 40 Z" fill="#3b82f6" />
+                  </svg>
+                </span>
+                <span class="menu-label">绑定信息</span>
+              </button>
+
+              <!-- 5. 个人码 -->
+              <button type="button" class="menu-item" data-toast="请到体测现场出示学号 0263745">
+                <span class="menu-icon">
+                  <svg width="36" height="36" viewBox="0 0 48 48">
+                    <rect x="8" y="8" width="13" height="13" rx="1.5" fill="#ea580c" />
+                    <rect x="11" y="11" width="7" height="7" fill="#ffffff" />
+                    <rect x="13" y="13" width="3" height="3" fill="#ea580c" />
+                    <rect x="27" y="8" width="13" height="13" rx="1.5" fill="#dc2626" />
+                    <rect x="30" y="11" width="7" height="7" fill="#ffffff" />
+                    <rect x="32" y="13" width="3" height="3" fill="#dc2626" />
+                    <rect x="8" y="27" width="13" height="13" rx="1.5" fill="#dc2626" />
+                    <rect x="11" y="30" width="7" height="7" fill="#ffffff" />
+                    <rect x="13" y="32" width="3" height="3" fill="#dc2626" />
+                    <rect x="27" y="27" width="5" height="5" fill="#ea580c" />
+                    <rect x="35" y="27" width="5" height="5" fill="#dc2626" />
+                    <rect x="31" y="32" width="4" height="4" fill="#ea580c" />
+                    <rect x="27" y="36" width="5" height="4" fill="#dc2626" />
+                    <rect x="35" y="35" width="5" height="5" fill="#ea580c" />
+                  </svg>
+                </span>
+                <span class="menu-label">个人码</span>
+              </button>
+
+              <!-- 6. 历年成绩 -->
+              <button type="button" class="menu-item" data-nav="page-history-query">
+                <span class="menu-icon">
+                  <svg width="36" height="36" viewBox="0 0 48 48">
+                    <rect x="10" y="7" width="28" height="34" rx="3.5" fill="#2563eb" />
+                    <rect x="15" y="14" width="18" height="2.8" rx="1.4" fill="#ffffff" />
+                    <rect x="15" y="21" width="18" height="2.8" rx="1.4" fill="#bfdbfe" />
+                    <rect x="15" y="28" width="12" height="2.8" rx="1.4" fill="#bfdbfe" />
+                  </svg>
+                </span>
+                <span class="menu-label">历年成绩</span>
+              </button>
+
+              <!-- 7. 运动处方 -->
+              <button type="button" class="menu-item" data-toast="暂无运动处方记录">
+                <span class="menu-icon">
+                  <svg width="36" height="36" viewBox="0 0 48 48">
+                    <rect x="10" y="9" width="28" height="32" rx="3" fill="#ffffff" stroke="#ef4444" stroke-width="2.2" />
+                    <rect x="18" y="6" width="12" height="5" rx="2" fill="#ef4444" />
+                    <circle cx="17" cy="20" r="2.2" fill="#ef4444" />
+                    <circle cx="31" cy="31" r="2.2" fill="#ef4444" />
+                    <path d="M19 20 H27 C29.5 20 29.5 25.5 24 25.5 C18.5 25.5 18.5 31 21 31 H29" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <span class="menu-label">运动处方</span>
+              </button>
+
+              <!-- 8. 产品介绍 -->
+              <button type="button" class="menu-item" data-toast="赛康精益体质健康测试系统">
+                <span class="menu-icon">
+                  <svg width="36" height="36" viewBox="0 0 48 48">
+                    <polygon points="24,26 40,34 24,42 8,34" fill="#2563eb" />
+                    <polygon points="24,17 40,25 24,33 8,25" fill="#60a5fa" />
+                    <polygon points="24,8 40,16 24,24 8,16" fill="#ef4444" />
+                  </svg>
+                </span>
+                <span class="menu-label">产品介绍</span>
+              </button>
+
+              <!-- 9. 意见反馈 -->
+              <button type="button" class="menu-item" data-toast="感谢您的反馈">
+                <span class="menu-icon">
+                  <svg width="36" height="36" viewBox="0 0 48 48">
+                    <rect x="7" y="11" width="34" height="26" rx="3" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2" />
+                    <path d="M8 13 L24 25 L40 13" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                <span class="menu-label">意见反馈</span>
+              </button>
+
+              <!-- 10. 体五 -->
+              <button type="button" class="menu-item" data-toast="暂无体五数据">
+                <span class="menu-icon">
+                  <svg width="36" height="36" viewBox="0 0 48 48">
+                    <path d="M11 7 H29 L38 16 V39 C38 40.1 37.1 41 36 41 H11 C9.9 41 9 40.1 9 39 V9 C9 7.9 9.9 7 11 7 Z" fill="#3b82f6" />
+                    <path d="M29 7 V16 H38 Z" fill="#93c5fd" />
+                    <rect x="15" y="23" width="16" height="2.6" rx="1.3" fill="#ffffff" />
+                    <rect x="15" y="30" width="11" height="2.6" rx="1.3" fill="#dbeafe" />
+                  </svg>
+                </span>
+                <span class="menu-label">体五</span>
+              </button>
+            </div>
+
+            <!-- 底部退出登录按钮 -->
+            <div class="logout-wrap">
+              <button type="button" class="logout-btn" data-action="logout">退出登录</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 2：我的预约 ==================== -->
+    <section id="page-appointments" class="mp-page" aria-label="我的预约">
+      <header class="nav-bar nav-bar--white">
+        <div class="nav-left">
+          <button type="button" class="nav-back-btn" data-action="back" aria-label="返回首页">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+        </div>
+        <h1 class="nav-title">赛康精益</h1>
+        <div class="nav-right">
+          <div class="wx-capsule" role="group" aria-label="小程序胶囊菜单">
+            <button type="button" class="wx-capsule-btn" data-action="open-sheet" aria-label="更多">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="5" cy="12" r="2" />
+                <circle cx="12" cy="12" r="2.6" />
+                <circle cx="19" cy="12" r="2" />
+              </svg>
+            </button>
+            <span class="wx-capsule-sep"></span>
+            <button type="button" class="wx-capsule-btn" data-action="capsule-close" aria-label="关闭">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="8.5" />
+                <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div id="appointments-list" class="page-scroll appointments-body">
+        <!-- 预约卡片列表由 JS 渲染 -->
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 3：历年成绩查询 ==================== -->
+    <section id="page-history-query" class="mp-page" aria-label="历年成绩查询">
+      <header class="nav-bar nav-bar--teal">
+        <div class="nav-left">
+          <button type="button" class="nav-back-btn" data-action="back" aria-label="返回首页">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+        </div>
+        <h1 class="nav-title">历年成绩查询</h1>
+        <div class="nav-right">
+          <div class="wx-capsule wx-capsule--teal" role="group" aria-label="小程序胶囊菜单">
+            <button type="button" class="wx-capsule-btn" data-action="open-sheet" aria-label="更多">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="5" cy="12" r="2" />
+                <circle cx="12" cy="12" r="2.6" />
+                <circle cx="19" cy="12" r="2" />
+              </svg>
+            </button>
+            <span class="wx-capsule-sep"></span>
+            <button type="button" class="wx-capsule-btn" data-action="capsule-close" aria-label="关闭">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="8.5" />
+                <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-scroll query-body">
+        <p class="query-subtitle">历年成绩查询</p>
+        <form id="history-query-form">
+          <input
+            id="input-student-id"
+            class="query-input"
+            type="text"
+            value="0263745"
+            placeholder="请输入学号"
+            autocomplete="off"
+          />
+          <input
+            id="input-school"
+            class="query-input"
+            type="text"
+            value="江西财经大学"
+            placeholder="请输入学校名称"
+            autocomplete="off"
+          />
+          <button type="submit" class="query-submit-btn">查询成绩</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 4：WebView 加载过渡 + 万博弈历年体测成绩单 ==================== -->
+    <section id="page-transcript" class="mp-page" aria-label="万博弈历年体测成绩单">
+      <header class="nav-bar nav-bar--teal">
+        <div class="nav-left">
+          <button type="button" class="nav-back-btn" data-action="back" aria-label="返回历年成绩查询">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+        </div>
+        <h1 id="transcript-nav-title" class="nav-title">体质测试</h1>
+        <div class="nav-right">
+          <div class="wx-capsule wx-capsule--teal" role="group" aria-label="小程序胶囊菜单">
+            <button type="button" class="wx-capsule-btn" data-action="open-sheet" aria-label="更多">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="5" cy="12" r="2" />
+                <circle cx="12" cy="12" r="2.6" />
+                <circle cx="19" cy="12" r="2" />
+              </svg>
+            </button>
+            <span class="wx-capsule-sep"></span>
+            <button type="button" class="wx-capsule-btn" data-action="capsule-close" aria-label="关闭">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="8.5" />
+                <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- 微信 WebView 顶部绿色加载进度条 -->
+      <div class="webview-progress-wrap" aria-hidden="true">
+        <div id="webview-progress-bar" class="webview-progress-bar"></div>
+      </div>
+
+      <!-- 成绩单主体 -->
+      <div id="transcript-body" class="page-scroll transcript-body">
+        <h2 class="transcript-title">万博弈体测成绩单</h2>
+        <p class="transcript-school">学 校：<span id="transcript-school-val">江西财经大学</span></p>
+
+        <!-- 31 列精密网格：列1(22%) + 24个学年子列(2.5%×24=60%) + 6个毕业成绩子列(3%×6=18%) -->
+        <table class="transcript-table">
+          <colgroup>
+            <col style="width: 22%;" />
+            <!-- 大一（6列） -->
+            <col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" />
+            <!-- 大二（6列） -->
+            <col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" />
+            <!-- 大三（6列） -->
+            <col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" />
+            <!-- 大四（6列） -->
+            <col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" /><col style="width: 2.5%;" />
+            <!-- 毕业成绩（6列） -->
+            <col style="width: 3%;" /><col style="width: 3%;" /><col style="width: 3%;" /><col style="width: 3%;" /><col style="width: 3%;" /><col style="width: 3%;" />
+          </colgroup>
+          <tbody>
+            <!-- 基本信息第 1 行 -->
+            <tr>
+              <td>姓名</td>
+              <td colspan="12">万博弈</td>
+              <td colspan="3">性别</td>
+              <td colspan="6">男</td>
+              <td colspan="3">学号</td>
+              <td colspan="6" id="transcript-id-val">0263745</td>
+            </tr>
+            <!-- 基本信息第 2 行 -->
+            <tr>
+              <td>院（系）</td>
+              <td colspan="12">经济学院 生态文明研究院</td>
+              <td colspan="3">民族</td>
+              <td colspan="6">汉族</td>
+              <td colspan="3">出生日期</td>
+              <td colspan="6"></td>
+            </tr>
+            <!-- 表头第 1 行 -->
+            <tr>
+              <td rowspan="2">单项指标</td>
+              <td colspan="6">大一</td>
+              <td colspan="6">大二</td>
+              <td colspan="6">大三</td>
+              <td colspan="6">大四</td>
+              <td colspan="6">毕业成绩</td>
+            </tr>
+            <!-- 表头第 2 行 -->
+            <tr>
+              <td colspan="2">成绩</td><td colspan="2">得分</td><td colspan="2">等级</td>
+              <td colspan="2">成绩</td><td colspan="2">得分</td><td colspan="2">等级</td>
+              <td colspan="2">成绩</td><td colspan="2">得分</td><td colspan="2">等级</td>
+              <td colspan="2">成绩</td><td colspan="2">得分</td><td colspan="2">等级</td>
+              <td colspan="3">得分</td><td colspan="3">等级</td>
+            </tr>
+            <!-- 数据行 1~8（大一至大四全部留空，右侧毕业成绩纵向合并 14 行） -->
+            <tr>
+              <td>体重指数（BMI）（千克/米2）</td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td rowspan="14" colspan="3">0</td>
+              <td rowspan="14" colspan="3">不及格</td>
+            </tr>
+            <tr>
+              <td>肺活量（毫升）</td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+            </tr>
+            <tr>
+              <td>50米跑（秒）</td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+            </tr>
+            <tr>
+              <td>坐位体前屈（厘米）</td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+            </tr>
+            <tr>
+              <td>立定跳远（厘米）</td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+            </tr>
+            <tr>
+              <td>引体向上/1分钟仰卧起坐（次）</td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+            </tr>
+            <tr>
+              <td>1000米跑/800米跑（分·秒）</td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+            </tr>
+            <tr>
+              <td>视力</td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+              <td colspan="2"></td><td colspan="2"></td><td colspan="2"></td>
+            </tr>
+            <!-- 数据行 9：标准分 -->
+            <tr>
+              <td>标准分</td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+            </tr>
+            <!-- 数据行 10：加分指标表头 -->
+            <tr>
+              <td>加分指标</td>
+              <td colspan="3">成绩</td><td colspan="3">附加分</td>
+              <td colspan="3">成绩</td><td colspan="3">附加分</td>
+              <td colspan="3">成绩</td><td colspan="3">附加分</td>
+              <td colspan="3">成绩</td><td colspan="3">附加分</td>
+            </tr>
+            <!-- 数据行 11~12：加分项目 -->
+            <tr>
+              <td>引体向上/1分钟仰卧起坐（次）</td>
+              <td colspan="3"></td><td colspan="3"></td>
+              <td colspan="3"></td><td colspan="3"></td>
+              <td colspan="3"></td><td colspan="3"></td>
+              <td colspan="3"></td><td colspan="3"></td>
+            </tr>
+            <tr>
+              <td>1000米跑/800米跑（分/秒）</td>
+              <td colspan="3"></td><td colspan="3"></td>
+              <td colspan="3"></td><td colspan="3"></td>
+              <td colspan="3"></td><td colspan="3"></td>
+              <td colspan="3"></td><td colspan="3"></td>
+            </tr>
+            <!-- 数据行 13~14：学年总分与等级评定 -->
+            <tr>
+              <td>学年总分</td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+            </tr>
+            <tr>
+              <td>等级评定</td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+            </tr>
+            <!-- 底部签字行 15~16 -->
+            <tr>
+              <td>体育教师签字</td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+            </tr>
+            <tr>
+              <td>辅导员签字</td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+              <td colspan="6"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== 微信风格模态框（替代 alert / confirm） ==================== -->
+    <div id="wx-modal-mask" class="overlay-mask" role="dialog" aria-modal="true">
+      <div class="wx-modal">
+        <div class="wx-modal-body">
+          <h3 id="wx-modal-title" class="wx-modal-title">提示</h3>
+          <p id="wx-modal-content" class="wx-modal-content"></p>
+        </div>
+        <div class="wx-modal-footer">
+          <button type="button" id="wx-modal-cancel" class="wx-modal-btn wx-modal-btn--cancel">取消</button>
+          <button type="button" id="wx-modal-confirm" class="wx-modal-btn wx-modal-btn--confirm">确定</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 微信胶囊“•••”底部操作表 ==================== -->
+    <div id="wx-sheet-mask" class="sheet-mask" role="dialog" aria-modal="true">
+      <div class="wx-sheet">
+        <button type="button" class="wx-sheet-btn" data-sheet="share">转发给朋友</button>
+        <button type="button" class="wx-sheet-btn" data-sheet="copy">复制链接</button>
+        <button type="button" class="wx-sheet-btn" data-sheet="reload">重新进入</button>
+        <button type="button" class="wx-sheet-btn wx-sheet-cancel" data-sheet="close">取消</button>
+      </div>
+    </div>
+
+    <!-- ==================== 微信风格 Toast 轻提示 ==================== -->
+    <div id="wx-toast" class="wx-toast" role="status" aria-live="polite"></div>
+
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==================== 应用状态 ====================
+      var ALL_PAGES = ['page-home', 'page-appointments', 'page-history-query', 'page-transcript'];
+      var pageStack = ['page-home'];
+      var loadingTimers = [];
+      var toastTimer = null;
+      var modalConfirmHandler = null;
+
+      var INITIAL_APPOINTMENTS = [
+        {
+          id: 1,
+          type: '室外',
+          tester: '万博弈',
+          studentId: '0263745',
+          date: '2026-11-29',
+          startTime: '08:30:00'
+        },
+        {
+          id: 2,
+          type: '室内',
+          tester: '万博弈',
+          studentId: '0263745',
+          date: '2026-11-29',
+          startTime: '10:00:00'
+        }
+      ];
+      var appointments = INITIAL_APPOINTMENTS.slice();
+
+      // ==================== 页面导航引擎 ====================
+      function syncPages() {
+        var activeId = pageStack[pageStack.length - 1];
+        for (var i = 0; i < ALL_PAGES.length; i++) {
+          var id = ALL_PAGES[i];
+          var el = document.getElementById(id);
+          if (!el) continue;
+          el.classList.remove('is-active', 'is-behind');
+          if (id === activeId) {
+            el.classList.add('is-active');
+          } else if (pageStack.indexOf(id) !== -1) {
+            el.classList.add('is-behind');
+          }
+        }
+      }
+
+      function navigateTo(targetId) {
+        if (pageStack[pageStack.length - 1] === targetId) return;
+        pageStack.push(targetId);
+        syncPages();
+      }
+
+      function navigateBack() {
+        if (pageStack.length <= 1) {
+          showToast('已是首页');
+          return;
+        }
+        var popped = pageStack.pop();
+        if (popped === 'page-transcript') {
+          clearLoadingTimers();
+        }
+        syncPages();
+      }
+
+      function resetToHome() {
+        clearLoadingTimers();
+        pageStack = ['page-home'];
+        syncPages();
+      }
+
+      // ==================== Toast 轻提示 ====================
+      function showToast(msg) {
+        var el = document.getElementById('wx-toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('is-show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove('is-show');
+        }, 1800);
+      }
+
+      // ==================== 微信模态弹窗 ====================
+      function openModal(options) {
+        var mask = document.getElementById('wx-modal-mask');
+        var titleEl = document.getElementById('wx-modal-title');
+        var contentEl = document.getElementById('wx-modal-content');
+        var cancelBtn = document.getElementById('wx-modal-cancel');
+        var confirmBtn = document.getElementById('wx-modal-confirm');
+
+        titleEl.textContent = options.title || '提示';
+        contentEl.textContent = options.content || '';
+        confirmBtn.textContent = options.confirmText || '确定';
+
+        if (options.showCancel === false) {
+          cancelBtn.style.display = 'none';
+        } else {
+          cancelBtn.style.display = 'inline-flex';
+          cancelBtn.textContent = options.cancelText || '取消';
+        }
+
+        modalConfirmHandler = typeof options.onConfirm === 'function' ? options.onConfirm : null;
+        mask.classList.add('is-open');
+      }
+
+      function closeModal() {
+        var mask = document.getElementById('wx-modal-mask');
+        mask.classList.remove('is-open');
+        modalConfirmHandler = null;
+      }
+
+      // ==================== 胶囊底部 Action Sheet ====================
+      function openActionSheet() {
+        var mask = document.getElementById('wx-sheet-mask');
+        mask.classList.add('is-open');
+      }
+
+      function closeActionSheet() {
+        var mask = document.getElementById('wx-sheet-mask');
+        mask.classList.remove('is-open');
+      }
+
+      function copyCurrentUrl() {
+        var text = window.location.href || 'https://saikang.example.com';
+        var textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast('链接已复制');
+        } catch (err) {
+          showToast('复制失败，请手动复制地址栏');
+        }
+        document.body.removeChild(textarea);
+      }
+
+      // ==================== 我的预约渲染与操作 ====================
+      function renderAppointments() {
+        var container = document.getElementById('appointments-list');
+        if (!container) return;
+
+        if (appointments.length === 0) {
+          container.innerHTML =
+            '<div class="empty-state">' +
+              '<div>暂无预约记录</div>' +
+              '<button type="button" class="restore-link" data-action="restore-appointments">恢复示例预约</button>' +
+            '</div>';
+          return;
+        }
+
+        var html = '';
+        for (var i = 0; i < appointments.length; i++) {
+          var item = appointments[i];
+          html +=
+            '<div class="appointment-card">' +
+              '<div class="appointment-info">' +
+                '<div>预约类型：' + item.type + '</div>' +
+                '<div>测试人：' + item.tester + '</div>' +
+                '<div>测试学号：' + item.studentId + '</div>' +
+                '<div>测试日期：' + item.date + '</div>' +
+                '<div>测试开始时间：' + item.startTime + '</div>' +
+              '</div>' +
+              '<button type="button" class="cancel-booking-btn" data-cancel-id="' + item.id + '">取消预约</button>' +
+            '</div>';
+        }
+        container.innerHTML = html;
+      }
+
+      function requestCancelAppointment(id) {
+        var target = null;
+        for (var i = 0; i < appointments.length; i++) {
+          if (appointments[i].id === id) {
+            target = appointments[i];
+            break;
+          }
+        }
+        if (!target) return;
+
+        openModal({
+          title: '取消预约',
+          content: '确定要取消 ' + target.date + ' ' + target.startTime + '（' + target.type + '）的预约吗？',
+          confirmText: '确认取消',
+          onConfirm: function () {
+            appointments = appointments.filter(function (a) {
+              return a.id !== id;
+            });
+            renderAppointments();
+            showToast('已取消预约');
+          }
+        });
+      }
+
+      // ==================== PAGE 4 WebView 加载进度条过渡 ====================
+      function clearLoadingTimers() {
+        for (var i = 0; i < loadingTimers.length; i++) {
+          clearTimeout(loadingTimers[i]);
+        }
+        loadingTimers = [];
+      }
+
+      function startTranscriptLoading() {
+        clearLoadingTimers();
+
+        var titleEl = document.getElementById('transcript-nav-title');
+        var barEl = document.getElementById('webview-progress-bar');
+        var bodyEl = document.getElementById('transcript-body');
+
+        // 阶段 0：重置为纯白空白页 + “体质测试”标题 + 进度条归零
+        titleEl.textContent = '体质测试';
+        bodyEl.classList.remove('is-revealed');
+        bodyEl.scrollTop = 0;
+
+        barEl.style.transition = 'none';
+        barEl.style.width = '0%';
+        barEl.style.opacity = '1';
+        void barEl.offsetWidth;
+
+        // 阶段 1：0% -> 65% (250ms)
+        loadingTimers.push(setTimeout(function () {
+          barEl.style.transition = 'width 0.25s ease-out, opacity 0.2s ease';
+          barEl.style.width = '65%';
+        }, 30));
+
+        // 阶段 2：短暂停顿后 -> 85% (300ms)
+        loadingTimers.push(setTimeout(function () {
+          barEl.style.transition = 'width 0.3s ease, opacity 0.2s ease';
+          barEl.style.width = '85%';
+        }, 350));
+
+        // 阶段 3：推进至 100% (250ms)
+        loadingTimers.push(setTimeout(function () {
+          barEl.style.transition = 'width 0.25s ease-in, opacity 0.2s ease';
+          barEl.style.width = '100%';
+        }, 680));
+
+        // 阶段 4：进度条淡出，标题切换为“万博弈历年体测成绩单”，展现完整成绩单
+        loadingTimers.push(setTimeout(function () {
+          barEl.style.opacity = '0';
+          titleEl.textContent = '万博弈历年体测成绩单';
+          bodyEl.classList.add('is-revealed');
+        }, 950));
+      }
+
+      // ==================== 事件统一委托绑定 ====================
+      document.addEventListener('DOMContentLoaded', function () {
+        renderAppointments();
+        syncPages();
+
+        var appEl = document.getElementById('app');
+
+        // 全局点击委托（兼容鼠标与微信移动端触摸）
+        appEl.addEventListener('click', function (e) {
+          // 1. 取消预约按钮
+          var cancelBtn = e.target.closest('[data-cancel-id]');
+          if (cancelBtn) {
+            var id = parseInt(cancelBtn.getAttribute('data-cancel-id'), 10);
+            requestCancelAppointment(id);
+            return;
+          }
+
+          // 2. 页面跳转按钮
+          var navBtn = e.target.closest('[data-nav]');
+          if (navBtn) {
+            navigateTo(navBtn.getAttribute('data-nav'));
+            return;
+          }
+
+          // 3. 轻提示按钮
+          var toastBtn = e.target.closest('[data-toast]');
+          if (toastBtn) {
+            showToast(toastBtn.getAttribute('data-toast'));
+            return;
+          }
+
+          // 4. 底部操作表菜单项
+          var sheetBtn = e.target.closest('[data-sheet]');
+          if (sheetBtn) {
+            var sheetAction = sheetBtn.getAttribute('data-sheet');
+            closeActionSheet();
+            if (sheetAction === 'share') {
+              showToast('请点击微信右上角菜单转发给朋友');
+            } else if (sheetAction === 'copy') {
+              copyCurrentUrl();
+            } else if (sheetAction === 'reload') {
+              resetToHome();
+              showToast('已重新进入小程序');
+            }
+            return;
+          }
+
+          // 5. 通用动作按钮
+          var actionBtn = e.target.closest('[data-action]');
+          if (actionBtn) {
+            var action = actionBtn.getAttribute('data-action');
+            if (action === 'home-back') {
+              showToast('已是首页');
+            } else if (action === 'back') {
+              navigateBack();
+            } else if (action === 'open-sheet') {
+              openActionSheet();
+            } else if (action === 'capsule-close') {
+              showToast('已模拟关闭小程序');
+            } else if (action === 'settings') {
+              showToast('当前版本 v2.4.1');
+            } else if (action === 'show-binding') {
+              openModal({
+                title: '绑定信息',
+                content: '姓名：万博弈\n学号：0263745\n学校：江西财经大学',
+                showCancel: false,
+                confirmText: '知道了'
+              });
+            } else if (action === 'logout') {
+              openModal({
+                title: '退出登录',
+                content: '确定要退出当前账号（万博弈）吗？',
+                confirmText: '退出',
+                onConfirm: function () {
+                  showToast('已模拟退出登录');
+                }
+              });
+            } else if (action === 'restore-appointments') {
+              appointments = INITIAL_APPOINTMENTS.slice();
+              renderAppointments();
+              showToast('已恢复示例预约');
+            }
+          }
+        });
+
+        // 历年成绩查询表单提交
+        var queryForm = document.getElementById('history-query-form');
+        queryForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var stuId = document.getElementById('input-student-id').value.trim();
+          var school = document.getElementById('input-school').value.trim();
+
+          if (!stuId || !school) {
+            showToast('请填写学号和学校名称');
+            return;
+          }
+
+          // 收起手机软键盘
+          if (document.activeElement && typeof document.activeElement.blur === 'function') {
+            document.activeElement.blur();
+          }
+
+          document.getElementById('transcript-id-val').textContent = stuId;
+          document.getElementById('transcript-school-val').textContent = school;
+
+          navigateTo('page-transcript');
+          startTranscriptLoading();
+        });
+
+        // 模态框按钮事件
+        document.getElementById('wx-modal-cancel').addEventListener('click', closeModal);
+        document.getElementById('wx-modal-confirm').addEventListener('click', function () {
+          var handler = modalConfirmHandler;
+          closeModal();
+          if (handler) handler();
+        });
+
+        // 点击遮罩关闭底部操作表
+        document.getElementById('wx-sheet-mask').addEventListener('click', function (e) {
+          if (e.target === e.currentTarget) {
+            closeActionSheet();
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
